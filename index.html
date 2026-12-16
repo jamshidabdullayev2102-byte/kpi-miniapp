@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ALGORITM • KPI</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:var(--tg-theme-secondary-bg-color,#f1f2f6);
+  --card:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#fff));
+  --text:var(--tg-theme-text-color,#14161a);
+  --hint:var(--tg-theme-hint-color,#8a8f98);
+  --accent:var(--tg-theme-button-color,#2f7cf6);
+  --accent-text:var(--tg-theme-button-text-color,#fff);
+  --sep:color-mix(in srgb,var(--hint) 22%,transparent);
+  --soft:color-mix(in srgb,var(--hint) 12%,transparent);
+  --green:#22a55b;--red:#e5484d;--gold:#f0a500;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{padding:0 0 calc(84px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea{font:inherit;color:var(--text)}
+.wrap{max-width:560px;margin:0 auto;padding:12px 12px 0}
+.top{display:flex;align-items:center;gap:10px;padding:6px 4px 12px}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--accent);color:var(--accent-text);display:grid;place-items:center;font-weight:800;font-size:17px;letter-spacing:-.5px}
+.top h1{font-size:17px;margin:0;line-height:1.2}
+.top small{color:var(--hint);font-size:13px}
+.top .sp{flex:1}
+.icon-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--hint)}
+.icon-btn.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.sec-title{font-size:13px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.4px;margin:16px 6px 8px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--hint)}
+.small{font-size:13px}
+.big{font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.bar{height:8px;border-radius:6px;background:var(--soft);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--accent);transition:width .35s}
+.bar.green i{background:var(--green)}.bar.red i{background:var(--red)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:20px;background:var(--card);font-weight:600;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--accent);color:var(--accent-text)}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:9px 6px;border-radius:10px;font-weight:600;font-size:14px;color:var(--hint)}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.month{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:4px;margin-bottom:10px}
+.month button{width:40px;height:36px;border-radius:10px;font-size:18px;color:var(--accent)}
+.month button:disabled{opacity:.25}
+.month b{font-size:15px}
+.rank{width:30px;text-align:center;font-size:20px}
+.rank.n{font-size:15px;font-weight:700;color:var(--hint)}
+.list-item{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--card);border-radius:var(--r);margin-bottom:8px;width:100%;text-align:left}
+.list-item .val{font-weight:800;font-size:18px;text-align:right}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12px;padding:3px 8px;border-radius:8px;background:var(--soft);color:var(--hint);font-weight:600}
+.tag.g{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.tag.r{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.mez{padding:12px 0;border-top:1px solid var(--sep);width:100%;text-align:left;display:block}
+.mez:first-child{border-top:0;padding-top:2px}
+.mez .row{margin-bottom:7px}
+.mez .v{font-weight:700;white-space:nowrap}
+.mez.edit .v::after{content:"  ✎";color:var(--accent);font-weight:400}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--sep)}
+.kv:first-child{border-top:0}
+.kv b{font-weight:700}
+.chart{display:flex;align-items:flex-end;gap:6px;height:110px;padding-top:6px}
+.chart .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.chart .c i{width:100%;max-width:26px;border-radius:6px 6px 3px 3px;background:var(--accent);min-height:3px}
+.chart .c i.neg{background:var(--red)}
+.chart .c i.cur{outline:2px solid color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:2px}
+.chart .c span{font-size:10px;color:var(--hint)}
+.chart .c em{font-style:normal;font-size:10px;font-weight:700}
+.entry{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--sep)}
+.entry:first-child{border-top:0;padding-top:2px}
+.entry .b{font-weight:800;min-width:46px}
+.entry .t{flex:1;min-width:0}
+.entry .t div{word-wrap:break-word}
+.field{margin-top:14px}
+.field label{display:block;font-size:13px;color:var(--hint);font-weight:600;margin:0 4px 6px}
+.inp{width:100%;border:0;border-radius:12px;background:var(--soft);padding:12px 14px;outline:none;font-size:16px}
+textarea.inp{min-height:84px;resize:vertical}
+.inp:focus{box-shadow:0 0 0 2px var(--accent)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:48px;height:48px;border-radius:12px;background:var(--soft);font-size:24px;font-weight:600;color:var(--accent)}
+.stepper .inp{text-align:center;font-size:24px;font-weight:800;padding:8px}
+.btn{width:100%;padding:14px;border-radius:14px;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:16px;margin-top:16px}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--soft);color:var(--text)}
+.btn.danger{background:var(--red);color:#fff}
+.mini-btn{padding:7px 12px;border-radius:10px;background:var(--soft);font-size:13px;font-weight:600;color:var(--red);flex:none}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--sep);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nav .in{display:flex;max-width:560px;width:100%}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11px;font-weight:600;color:var(--hint);border-radius:10px}
+.nav button .e{font-size:21px;line-height:1.1;filter:grayscale(1);opacity:.7}
+.nav button.on{color:var(--accent)}
+.nav button.on .e{filter:none;opacity:1}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.sheet-bg.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;transform:translateY(105%);transition:transform .25s ease;max-height:92vh;overflow:auto}
+.sheet.on{transform:none}
+.sheet .grab{width:38px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 12px}
+.sheet h3{margin:0 0 2px;font-size:18px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:rgba(20,22,26,.92);color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;max-width:92vw;z-index:30;opacity:0;transition:all .25s;pointer-events:none;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:var(--red)}
+.center{text-align:center;padding:48px 16px}
+.loader{width:34px;height:34px;border-radius:50%;border:3px solid var(--soft);border-top-color:var(--accent);animation:spin .8s linear infinite;margin:0 auto 14px}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-weight:600;padding:4px 4px 10px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.quick button{padding:7px 13px;border-radius:10px;background:var(--soft);font-weight:700;font-size:14px}
+.empty{color:var(--hint);text-align:center;padding:18px 8px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">A</div>
+    <div class="grow"><h1>ALGORITM • KPI</h1><small id="who">Yuklanmoqda…</small></div>
+    <button class="icon-btn" id="refresh" aria-label="Yangilash"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+  </div>
+  <div id="view"><div class="center"><div class="loader"></div><div class="muted">Ma'lumotlar yuklanmoqda…</div></div></div>
+</div>
+<nav class="nav" id="nav" hidden><div class="in" id="navIn"></div></nav>
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp;
+const P = new URLSearchParams(location.search);
+const API = (P.get("api") || "").replace(/\/+$/, "");
+const OY = ["Yanvar","Fevral","Mart","Aprel","May","Iyun","Iyul","Avgust","Sentabr","Oktabr","Noyabr","Dekabr"];
+const QOY = ["Yan","Fev","Mar","Apr","May","Iyn","Iyl","Avg","Sen","Okt","Noy","Dek"];
+const S = {data:null, tab:null, oy:null, detail:null, kir:{turi:"KPI", rahbar:null}, ak:{oy:null, rahbar:null}, tarix:null};
+
+if (tg) { tg.ready(); tg.expand(); }
+
+// ---------- yordamchilar ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = x => { const n = parseFloat(String(x ?? "").replace(",", ".").replace("−","-")); return isNaN(n) ? 0 : n; };
+const fs = x => { x = num(x); const s = Number.isInteger(x) ? String(x) : x.toFixed(1).replace(/\.0$/, ""); return s.replace("-", "−"); };
+const pul = x => Math.round(num(x)).toLocaleString("ru-RU").replace(/ |,/g, " ").replace("-", "−") + " so'm";
+const oyNomi = k => { const [y, m] = String(k).split("-"); return m ? `${OY[+m - 1]} ${y}` : k; };
+const qisqaOy = k => { const [y, m] = String(k).split("-"); return m ? `${QOY[+m - 1]}` : k; };
+const pct = (v, m) => m > 0 ? Math.max(0, Math.min(100, v / m * 100)) : 0;
+const haptic = t => { try { tg && tg.HapticFeedback && (t === "ok" || t === "err" ? tg.HapticFeedback.notificationOccurred(t === "ok" ? "success" : "error") : tg.HapticFeedback.selectionChanged()); } catch (e) {} };
+const medal = (k, v) => v <= 0 ? `<div class="rank n">${k + 1}</div>` : (k < 3 ? `<div class="rank">${["🥇","🥈","🥉"][k]}</div>` : `<div class="rank n">${k + 1}</div>`);
+
+let toastT;
+function toast(msg, err) {
+  const t = $("#toast"); t.textContent = msg; t.className = "toast on" + (err ? " err" : "");
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = "toast" + (err ? " err" : ""), err ? 4200 : 3000);
+  haptic(err ? "err" : "ok");
+}
+function tasdiq(matn) {
+  return new Promise(r => tg && tg.showConfirm ? tg.showConfirm(matn, ok => r(!!ok)) : r(confirm(matn)));
+}
+
+async function api(yol, body = {}) {
+  if (!API) throw new Error("API manzili berilmagan. Ilovani bot ichidagi tugmadan oching.");
+  const initData = tg ? tg.initData : "";
+  if (!initData) throw new Error("Ilovani Telegram ichida, bot menyusidagi tugmadan oching.");
+  let r;
+  try {
+    r = await fetch(API + yol, {method: "POST", headers: {"Content-Type": "application/json", "ngrok-skip-browser-warning": "1"},
+                                 body: JSON.stringify({initData, ...body})});
+  } catch (e) { throw new Error("Serverga ulanib bo'lmadi. Oydin filialidagi kompyuter yoqilganini tekshiring."); }
+  let j = null;
+  try { j = await r.json(); } catch (e) {}
+  if (!j) throw new Error(`Server javob bermadi (${r.status}). Bot ishlayotganini tekshiring.`);
+  if (!j.ok) throw new Error(j.xato || "Xato");
+  return j;
+}
+
+// ---------- ma'lumot ----------
+const R = ism => S.data.rahbarlar.find(r => r.ism === ism);
+const J = (r, oy) => r.oylar.indexOf(oy);
+const rol = x => S.data.men.rollar.includes(x);
+function asosiyJami(r, j) {
+  let v = 0, m = 0;
+  for (const z of r.mezonlar) if (z.asosiy) { v += num(z.qiymatlar[j]); m += z.max; }
+  return [v, m];
+}
+function oylarRuyxati() {
+  const r = S.data.rahbarlar[0]; if (!r) return [];
+  return r.oylar.filter(k => k && k <= S.data.joriy);
+}
+
+async function yukla(yangila) {
+  const b = $("#refresh"); b.classList.add("spin");
+  try {
+    S.data = await api("/api/holat", {yangila: !!yangila});
+    const oylar = oylarRuyxati();
+    if (!S.oy || !oylar.includes(S.oy)) S.oy = oylar.includes(S.data.joriy) ? S.data.joriy : oylar[oylar.length - 1];
+    if (!S.ak.oy) S.ak.oy = S.data.joriy;
+    if (!S.ak.rahbar && S.data.rahbarlar[0]) S.ak.rahbar = S.data.rahbarlar[0].ism;
+    if (!S.kir.rahbar && S.data.rahbarlar[0]) S.kir.rahbar = S.data.rahbarlar[0].ism;
+    const m = S.data.men;
+    const rl = m.rollar.includes("rahbar") ? "Rahbar" : m.rollar.includes("asosiy") ? "Direktor o'rinbosari" : `Filial rahbari • ${m.filial}`;
+    $("#who").textContent = `${m.ism || ""} · ${rl}`;
+    navQur();
+    if (yangila) toast(`Yangilandi • ${S.data.vaqt}`);
+    chiz();
+  } catch (e) {
+    $("#view").innerHTML = `<div class="center"><div style="font-size:40px">⚠️</div><p>${esc(e.message)}</p><button class="btn ghost" onclick="yukla(true)">Qayta urinish</button></div>`;
+    $("#who").textContent = "Ulanmadi";
+  } finally { b.classList.remove("spin"); }
+}
+
+// ---------- navigatsiya ----------
+function tablar() {
+  const t = [];
+  if (rol("asosiy")) t.push(["asosiy", "📋", "Asosiy KPI"]);
+  if (rol("rahbar") || rol("asosiy")) t.push(["reyting", "🏆", "Reyting"]);
+  if (rol("rahbar")) t.push(["kiritish", "➕", "Kiritish"], ["tarix", "🕘", "Tarix"]);
+  if (!t.length && rol("filial")) t.push(["men", "📊", "Holatim"]);
+  return t;
+}
+function navQur() {
+  const t = tablar();
+  if (!S.tab || !t.find(x => x[0] === S.tab)) S.tab = t[0][0];
+  $("#nav").hidden = t.length < 2;
+  $("#navIn").innerHTML = t.map(([k, e, n]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}"><span class="e">${e}</span>${n}</button>`).join("");
+}
+$("#navIn").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-tab]"); if (!b) return;
+  S.tab = b.dataset.tab; S.detail = null; haptic(); navQur(); chiz(); scrollTo(0, 0);
+});
+$("#refresh").onclick = () => yukla(true);
+
+function backBtn(on) {
+  if (!tg || !tg.BackButton) return;
+  on ? tg.BackButton.show() : tg.BackButton.hide();
+}
+if (tg && tg.BackButton) tg.BackButton.onClick(() => { S.detail = null; chiz(); });
+
+function chiz() {
+  if (!S.data) return;
+  const v = $("#view");
+  if (S.detail) { backBtn(true); v.innerHTML = detail(S.detail, true); return; }
+  backBtn(false);
+  if (S.tab === "reyting") v.innerHTML = reyting();
+  else if (S.tab === "men") v.innerHTML = detail(S.data.men.filial, false);
+  else if (S.tab === "kiritish") v.innerHTML = kiritish();
+  else if (S.tab === "asosiy") v.innerHTML = asosiy();
+  else if (S.tab === "tarix") { v.innerHTML = tarixHtml(); if (!S.tarix) tarixYukla(); }
+}
+
+function oyTanlash() {
+  const o = oylarRuyxati(), i = o.indexOf(S.oy);
+  return `<div class="month"><button data-oy="${o[i - 1] || ""}" ${i > 0 ? "" : "disabled"}>‹</button><b>${oyNomi(S.oy)}</b><button data-oy="${o[i + 1] || ""}" ${i < o.length - 1 ? "" : "disabled"}>›</button></div>`;
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-oy]");
+  if (b && b.dataset.oy) { S.oy = b.dataset.oy; haptic(); chiz(); }
+});
+
+// ---------- Reyting ----------
+function reyting() {
+  const q = S.data.rahbarlar.map(r => { const j = J(r, S.oy); return {r, j, jami: num(r.jami[j]), summa: num(r.summa[j])}; })
+    .filter(x => x.j >= 0).sort((a, b) => b.jami - a.jami);
+  const eng = Math.max(1, ...q.map(x => x.jami));
+  const fond = q.reduce((s, x) => s + x.summa, 0);
+  let h = oyTanlash();
+  h += `<div class="card hero"><div><div class="muted small">Umumiy fond</div><div class="big">${pul(fond)}</div></div><div class="muted small" style="text-align:right">${q.length} ta filial<br>rahbari</div></div>`;
+  h += `<div class="sec-title">Reyting</div>`;
+  q.forEach((x, k) => {
+    const [av, am] = asosiyJami(x.r, x.j);
+    const jar = num(x.r.jarima[x.j]);
+    h += `<button class="list-item" data-det="${esc(x.r.ism)}">${medal(k, x.jami)}
+      <div class="grow"><div class="row"><b class="grow">${esc(x.r.ism)}</b></div>
+        <div class="bar" style="margin-top:7px"><i style="width:${pct(x.jami, eng)}%"></i></div>
+        <div class="tags"><span class="tag">Asosiy ${fs(av)}/${fs(am)}</span><span class="tag g">Rahbariyat ${fs(x.r.rahbariyat[x.j])}</span>${num(x.r.qoshimcha[x.j]) ? `<span class="tag g">+${fs(x.r.qoshimcha[x.j])}</span>` : ""}${jar ? `<span class="tag r">Jarima −${fs(jar)}</span>` : ""}</div></div>
+      <div class="val">${fs(x.jami)}<div class="muted small" style="font-weight:500">${pul(x.summa)}</div></div></button>`;
+  });
+  return h;
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-det]"); if (!b) return;
+  S.detail = b.dataset.det; haptic(); chiz(); scrollTo(0, 0);
+});
+
+// ---------- Bitta rahbar ----------
+function detail(ism, orqaga) {
+  const r = R(ism);
+  if (!r) return `<div class="center muted">Ma'lumot topilmadi</div>`;
+  const j = J(r, S.oy);
+  let h = orqaga && !(tg && tg.BackButton && tg.platform !== "unknown") ? `<button class="back" onclick="S.detail=null;chiz()">‹ Orqaga</button>` : "";
+  h += `<div class="sec-title" style="margin-top:4px">${esc(ism)}</div>` + oyTanlash();
+  if (j < 0) return h + `<div class="card empty">Bu oy uchun ma'lumot yo'q</div>`;
+  const jami = num(r.jami[j]);
+  h += `<div class="card"><div class="hero"><div><div class="muted small">Jami ball</div><div class="big ${jami < 0 ? "neg" : ""}">${fs(jami)}</div></div>
+        <div style="text-align:right"><div class="muted small">Oylik summa</div><div style="font-weight:800;font-size:19px">${pul(r.summa[j])}</div>${r.narx ? `<div class="muted small">1 ball = ${pul(r.narx)}</div>` : ""}</div></div></div>`;
+  const [av, am] = asosiyJami(r, j);
+  h += `<div class="sec-title">Asosiy KPI • ${fs(av)} / ${fs(am)}</div><div class="card">`;
+  for (const z of r.mezonlar.filter(z => z.asosiy)) {
+    const v = num(z.qiymatlar[j]);
+    h += `<div class="mez"><div class="row"><span class="grow">${esc(z.qisqa)}</span><span class="v ${v < 0 ? "neg" : ""}">${fs(v)} <span class="muted" style="font-weight:500">/ ${fs(z.max)}</span></span></div>
+          <div class="bar ${v < 0 ? "red" : ""}"><i style="width:${pct(Math.abs(v), z.max)}%"></i></div></div>`;
+  }
+  h += `</div><div class="sec-title">Rahbariyat va jarimalar</div><div class="card">
+    <div class="mez"><div class="row"><span class="grow">⭐ Rahbariyat bahosi</span><span class="v">${fs(r.rahbariyat[j])} <span class="muted" style="font-weight:500">/ ${fs(r.chegara)}</span></span></div><div class="bar green"><i style="width:${pct(num(r.rahbariyat[j]), r.chegara)}%"></i></div></div>
+    <div class="kv" style="border-top:1px solid var(--sep)"><span>➕ Qo'shimcha ball</span><b class="pos">${fs(r.qoshimcha[j])}</b></div>
+    <div class="kv"><span>➖ Jarima</span><b class="${num(r.jarima[j]) ? "neg" : ""}">${num(r.jarima[j]) ? "−" : ""}${fs(r.jarima[j])}</b></div></div>`;
+  // oylar grafigi
+  const oy = r.oylar.map((k, i) => ({k, v: num(r.jami[i])})).filter(x => x.k && x.k <= S.data.joriy);
+  const mx = Math.max(1, ...oy.map(x => Math.abs(x.v)));
+  h += `<div class="sec-title">Oylar bo'yicha jami ball</div><div class="card"><div class="chart">` + oy.map(x =>
+      `<div class="c"><em>${fs(x.v)}</em><i class="${x.v < 0 ? "neg" : ""} ${x.k === S.oy ? "cur" : ""}" style="height:${Math.max(3, Math.abs(x.v) / mx * 80)}%"></i><span>${qisqaOy(x.k)}</span></div>`).join("") + `</div></div>`;
+  // yozuvlar
+  const yoz = S.data.yozuvlar.filter(y => y.rahbar === ism && y.oy === S.oy).reverse();
+  h += `<div class="sec-title">Shu oydagi KPI va jarimalar (${yoz.length})</div><div class="card">`;
+  h += yoz.length ? yoz.map(entry).join("") : `<div class="empty">Bu oyda yozuv yo'q</div>`;
+  return h + `</div>`;
+}
+function entry(y) {
+  const k = y.turi === "KPI";
+  return `<div class="entry"><div class="b ${k ? "pos" : "neg"}">${k ? "+" : "−"}${fs(y.ball)}</div><div class="t"><div>${esc(y.izoh || "izohsiz")}</div><div class="muted small">${esc(y.sana || y.oy)}${y.kiritgan ? " · " + esc(y.kiritgan) : ""}</div></div></div>`;
+}
+
+// ---------- KPI / Jarima kiritish ----------
+function kiritish() {
+  const k = S.kir;
+  return `<div class="seg" id="kirTuri"><button data-t="KPI" class="${k.turi === "KPI" ? "on" : ""}">➕ KPI berish</button><button data-t="Jarima" class="${k.turi === "Jarima" ? "on" : ""}">➖ Jarima yozish</button></div>
+  <div class="field"><label>Filial rahbari</label><div class="chips" id="kirRah">${S.data.rahbarlar.map(r => `<button class="chip ${k.rahbar === r.ism ? "on" : ""}" data-r="${esc(r.ism)}">${esc(r.ism)}</button>`).join("")}</div></div>
+  <div class="field"><label>Ball</label><input class="inp" id="kirBall" inputmode="decimal" placeholder="Masalan: 5 yoki 2.5" style="font-size:22px;font-weight:800">
+    <div class="quick" id="kirQuick">${[1, 2, 3, 5, 10].map(n => `<button data-q="${n}">${n}</button>`).join("")}</div></div>
+  <div class="field"><label>Izoh</label><textarea class="inp" id="kirIzoh" placeholder="Nima uchun shu ball berilyapti?"></textarea></div>
+  <button class="btn ${k.turi === "Jarima" ? "danger" : ""}" id="kirSaqla">${k.turi === "KPI" ? "✅ KPI ni saqlash" : "⚠️ Jarimani saqlash"}</button>
+  <div class="muted small" style="text-align:center;margin-top:10px">Saqlangach, filial rahbariga botdan xabar boradi</div>`;
+}
+document.addEventListener("click", async ev => {
+  const t = ev.target;
+  const tb = t.closest("#kirTuri button"); if (tb) { kirSaqlaForm(); S.kir.turi = tb.dataset.t; haptic(); chiz(); kirTiklaForm(); return; }
+  const rb = t.closest("#kirRah .chip"); if (rb) { kirSaqlaForm(); S.kir.rahbar = rb.dataset.r; haptic(); chiz(); kirTiklaForm(); return; }
+  const qb = t.closest("#kirQuick button"); if (qb) { $("#kirBall").value = qb.dataset.q; haptic(); return; }
+  if (t.closest("#kirSaqla")) {
+    const ball = num($("#kirBall").value), izoh = $("#kirIzoh").value.trim(), k = S.kir;
+    if (!(ball > 0) || ball > S.data.max_ball) return toast(`Ball 0 dan katta va ${S.data.max_ball} dan oshmasin`, true);
+    if (izoh.length < 2) return toast("Izoh yozing", true);
+    if (!await tasdiq(`${k.rahbar}: ${k.turi === "KPI" ? "+" : "−"}${fs(ball)} (${k.turi})\n«${izoh}»\n\nSaqlansinmi?`)) return;
+    const b = $("#kirSaqla"); b.disabled = true; b.textContent = "Saqlanmoqda…";
+    try {
+      const j = await api("/api/kpi", {turi: k.turi, rahbar: k.rahbar, ball, izoh});
+      S._form = null; toast(`Saqlandi ✅ ${k.rahbar}: rahbariyat ${j.holat.rahbariyat}/${j.holat.chegara}. ${j.xabar}`);
+      await yukla(false);
+    } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = "Qayta urinish"; }
+  }
+});
+function kirSaqlaForm() { const b = $("#kirBall"), i = $("#kirIzoh"); if (b) S._form = {b: b.value, i: i.value}; }
+function kirTiklaForm() { if (S._form && $("#kirBall")) { $("#kirBall").value = S._form.b; $("#kirIzoh").value = S._form.i; } }
+
+// ---------- Tarix / bekor qilish ----------
+function tarixHtml() {
+  if (!S.tarix) return `<div class="center"><div class="loader"></div><div class="muted">Yozuvlar yuklanmoqda…</div></div>`;
+  if (!S.tarix.length) return `<div class="card empty">Bekor qilinadigan yozuv yo'q</div>`;
+  return `<div class="sec-title" style="margin-top:4px">Oxirgi KPI va jarimalar</div><div class="card">` + S.tarix.map(y => {
+    const k = y.turi === "KPI";
+    return `<div class="entry"><div class="b ${k ? "pos" : "neg"}">${k ? "+" : "−"}${fs(y.ball)}</div><div class="t"><div><b>${esc(y.rahbar)}</b> · ${esc(y.izoh || "izohsiz")}</div><div class="muted small">${esc(y.sana)}${y.kiritgan ? " · " + esc(y.kiritgan) : ""}</div></div>
+      <button class="mini-btn" data-bekor="${y.qator}" data-kod="${esc(y.kod)}">Bekor</button></div>`;
+  }).join("") + `</div><div class="muted small" style="text-align:center">Bekor qilingan yozuv jadvalda tarix uchun qoladi, ball hisobdan chiqadi</div>`;
+}
+async function tarixYukla() {
+  try { S.tarix = (await api("/api/bekor_royxat")).yozuvlar; } catch (e) { S.tarix = []; toast(e.message, true); }
+  if (S.tab === "tarix" && !S.detail) chiz();
+}
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-bekor]"); if (!b) return;
+  const y = S.tarix.find(x => String(x.qator) === b.dataset.bekor);
+  if (!await tasdiq(`Bekor qilinsinmi?\n${y.rahbar}: ${y.turi === "KPI" ? "+" : "−"}${fs(y.ball)} (${y.turi})\n«${y.izoh}»`)) return;
+  b.disabled = true; b.textContent = "…";
+  try {
+    const j = await api("/api/bekor", {qator: y.qator, kod: y.kod});
+    toast(`Bekor qilindi ↩️ ${j.xabar}`);
+    S.tarix = null; chiz(); await yukla(false); tarixYukla();
+  } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = "Bekor"; }
+});
+
+// ---------- Asosiy KPI (direktor o'rinbosari) ----------
+function asosiy() {
+  const a = S.ak, r = R(a.rahbar);
+  const oylar = [[S.data.joriy, "joriy oy"], [S.data.otgan, "o'tgan oy"]].filter(([k]) => r && r.oylar.includes(k));
+  if (!oylar.find(x => x[0] === a.oy) && oylar[0]) a.oy = oylar[0][0];
+  let h = `<div class="seg" id="akOy">${oylar.map(([k, n]) => `<button data-k="${k}" class="${a.oy === k ? "on" : ""}">${oyNomi(k)}<div class="small" style="font-weight:500">${n}</div></button>`).join("")}</div>
+  <div class="chips" id="akRah" style="margin-top:12px">${S.data.rahbarlar.map(x => `<button class="chip ${a.rahbar === x.ism ? "on" : ""}" data-r="${esc(x.ism)}">${esc(x.ism)}</button>`).join("")}</div>`;
+  if (!r) return h;
+  const j = J(r, a.oy), [av, am] = asosiyJami(r, j);
+  h += `<div class="card" style="margin-top:12px"><div class="hero"><div><div class="muted small">Asosiy KPI • ${esc(r.ism)}</div><div class="big">${fs(av)} <span class="muted" style="font-size:18px;font-weight:600">/ ${fs(am)}</span></div></div>
+        <div style="text-align:right"><div class="muted small">Jami ball</div><div style="font-weight:800;font-size:19px">${fs(r.jami[j])}</div></div></div>
+        <div class="bar" style="margin-top:10px"><i style="width:${pct(av, am)}%"></i></div></div>`;
+  h += `<div class="sec-title">Mezonlar — o'zgartirish uchun bosing</div><div class="card">`;
+  r.mezonlar.filter(z => z.asosiy).forEach(z => {
+    const v = num(z.qiymatlar[j]);
+    h += `<button class="mez edit" data-mez="${z.qator}"><div class="row"><span class="grow">${esc(z.qisqa)}</span><span class="v ${v < 0 ? "neg" : ""}">${fs(v)} <span class="muted" style="font-weight:500">/ ${fs(z.max)}</span></span></div>
+          <div class="bar ${v < 0 ? "red" : ""}"><i style="width:${pct(Math.abs(v), z.max)}%"></i></div>
+          ${z.min < 0 ? `<div class="muted small" style="margin-top:5px">${fs(z.min)} dan ${fs(z.max)} gacha</div>` : ""}</button>`;
+  });
+  return h + `</div><div class="muted small" style="text-align:center">Yangi ball eskisining o'rniga yoziladi. Filial rahbariga botdan xabar boradi.</div>`;
+}
+document.addEventListener("click", ev => {
+  const o = ev.target.closest("#akOy button"); if (o) { S.ak.oy = o.dataset.k; haptic(); chiz(); return; }
+  const r = ev.target.closest("#akRah .chip"); if (r) { S.ak.rahbar = r.dataset.r; haptic(); chiz(); return; }
+  const m = ev.target.closest("[data-mez]"); if (m) { haptic(); mezonSheet(+m.dataset.mez); }
+});
+
+function sheetOch(html) { $("#sheet").innerHTML = `<div class="grab"></div>` + html; $("#sheet").classList.add("on"); $("#sheetBg").classList.add("on"); }
+function sheetYop() { $("#sheet").classList.remove("on"); $("#sheetBg").classList.remove("on"); }
+$("#sheetBg").onclick = sheetYop;
+
+function mezonSheet(qator) {
+  const r = R(S.ak.rahbar), j = J(r, S.ak.oy), z = r.mezonlar.find(x => x.qator === qator);
+  const v = num(z.qiymatlar[j]);
+  const tez = [...new Set((z.min < 0 ? [z.min, -Math.round(z.max / 2), 0, Math.round(z.max / 2), z.max] : [0, Math.round(z.max / 2), z.max]))];
+  sheetOch(`<h3>${esc(z.qisqa)}</h3><div class="muted small">${esc(r.ism)} · ${oyNomi(S.ak.oy)} · hozir <b>${fs(v)} / ${fs(z.max)}</b></div>
+    <div class="field"><label>Yangi ball (${fs(z.min)} dan ${fs(z.max)} gacha)</label>
+      <div class="stepper"><button id="stM">−</button><input class="inp" id="stV" inputmode="decimal" value="${fs(v).replace("−", "-")}"><button id="stP">+</button></div>
+      <div class="quick">${tez.map(n => `<button data-tez="${n}">${fs(n)}</button>`).join("")}</div></div>
+    <div class="field"><label>Izoh (ixtiyoriy)</label><textarea class="inp" id="stI" placeholder="Masalan: shartnomalar to'liq rasmiylashtirilgan"></textarea></div>
+    <button class="btn" id="stSaqla">Saqlash</button><button class="btn ghost" id="stYop" style="margin-top:8px">Bekor qilish</button>`);
+  const inp = $("#stV"), chek = x => Math.max(z.min, Math.min(z.max, x));
+  $("#stM").onclick = () => { inp.value = chek(num(inp.value) - 1); haptic(); };
+  $("#stP").onclick = () => { inp.value = chek(num(inp.value) + 1); haptic(); };
+  $("#sheet").querySelectorAll("[data-tez]").forEach(b => b.onclick = () => { inp.value = b.dataset.tez; haptic(); });
+  $("#stYop").onclick = sheetYop;
+  $("#stSaqla").onclick = async () => {
+    const raw = inp.value.trim().replace(",", ".").replace("−", "-");
+    const ball = parseFloat(raw);
+    if (raw === "" || isNaN(ball)) return toast("Ball kiriting", true);
+    if (ball < z.min || ball > z.max) return toast(`Ball ${fs(z.min)} dan ${fs(z.max)} gacha bo'lishi kerak`, true);
+    const b = $("#stSaqla"); b.disabled = true; b.textContent = "Saqlanmoqda…";
+    try {
+      const res = await api("/api/asosiy", {rahbar: r.ism, oy: S.ak.oy, qator: z.qator, ball, izoh: $("#stI").value.trim()});
+      const i = S.data.rahbarlar.findIndex(x => x.ism === r.ism); S.data.rahbarlar[i] = res.rahbar;
+      sheetYop(); chiz(); toast(`Saqlandi ✅ ${z.qisqa}: ${fs(ball)} / ${fs(z.max)}. ${res.xabar}`);
+    } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = "Qayta urinish"; }
+  };
+}
+
+yukla(false);
+</script>
+</body>
+</html>
