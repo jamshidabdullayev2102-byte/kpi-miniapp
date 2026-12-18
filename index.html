@@ -118,6 +118,24 @@ textarea.inp{min-height:84px;resize:vertical}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .quick button{padding:7px 13px;border-radius:10px;background:var(--soft);font-weight:700;font-size:14px}
 .empty{color:var(--hint);text-align:center;padding:18px 8px;font-size:14px}
+.mez.lock{opacity:.6}
+.yashir{display:none!important}
+/* telefon ekraniga qo'shish */
+.home-card{display:flex;align-items:center;gap:10px}
+.home-card .x{width:28px;height:28px;border-radius:50%;color:var(--hint);font-size:20px;line-height:1;flex:none}
+/* umumiy chat */
+.chat-list{background:var(--card);border-radius:var(--r);padding:10px 12px;height:calc(100vh - 250px);min-height:220px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.msg{max-width:86%;width:fit-content;padding:8px 12px;border-radius:16px 16px 16px 6px;background:var(--soft);margin:8px 0;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.me{margin-left:auto;border-radius:16px 16px 6px 16px;background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.msg .who{font-size:12px;font-weight:700;margin-bottom:2px;color:var(--accent)}
+.msg .who span{font-weight:500;color:var(--hint)}
+.msg.me .who{text-align:right}
+.day{text-align:center;margin:12px 0 4px}
+.day span{font-size:12px;font-weight:600;color:var(--hint);background:var(--soft);padding:3px 10px;border-radius:10px}
+.chat-inp{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.chat-inp .inp{min-height:46px;max-height:140px;resize:none;padding:12px 14px}
+.chat-inp .send{width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:20px;flex:none;display:grid;place-items:center}
+.chat-inp .send:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -125,7 +143,14 @@ textarea.inp{min-height:84px;resize:vertical}
   <div class="top">
     <div class="logo">A</div>
     <div class="grow"><h1>ALGORITM • KPI</h1><small id="who">Yuklanmoqda…</small></div>
+    <button class="icon-btn" id="homeBtn" hidden aria-label="Telefon ekraniga qo'shish"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg></button>
     <button class="icon-btn" id="refresh" aria-label="Yangilash"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+  </div>
+  <div class="card home-card" id="homeCard" hidden>
+    <div style="font-size:26px">📲</div>
+    <div class="grow"><b>Telefon ekraniga qo'shing</b><div class="muted small">Ilovani bir bosishda ochish uchun</div></div>
+    <button class="mini-btn" id="homeAdd" style="color:var(--accent)">Qo'shish</button>
+    <button class="x" id="homeX" aria-label="Yopish">×</button>
   </div>
   <div id="view"><div class="center"><div class="loader"></div><div class="muted">Ma'lumotlar yuklanmoqda…</div></div></div>
 </div>
@@ -138,10 +163,16 @@ textarea.inp{min-height:84px;resize:vertical}
 "use strict";
 const tg = window.Telegram && window.Telegram.WebApp;
 const P = new URLSearchParams(location.search);
-const API = (P.get("api") || "").replace(/\/+$/, "");
+// Server manzili: havoladagi ?api=..., bo'lmasa oxirgi marta eslab qolingani (telefon ekranidagi belgidan
+// ochilganda havolada bo'lmasligi mumkin), bo'lmasa zaxira manzil.
+const API_ZAXIRA = "https://utter-cadmium-tapering.ngrok-free.dev";
+let API = (P.get("api") || "").replace(/\/+$/, "");
+try { if (API) localStorage.setItem("kpi_api", API); else API = localStorage.getItem("kpi_api") || ""; } catch (e) {}
+if (!API) API = API_ZAXIRA;
 const OY = ["Yanvar","Fevral","Mart","Aprel","May","Iyun","Iyul","Avgust","Sentabr","Oktabr","Noyabr","Dekabr"];
 const QOY = ["Yan","Fev","Mar","Apr","May","Iyn","Iyl","Avg","Sen","Okt","Noy","Dek"];
-const S = {data:null, tab:null, oy:null, detail:null, kir:{turi:"KPI", rahbar:null}, ak:{oy:null, rahbar:null}, tarix:null};
+const S = {data:null, tab:null, oy:null, detail:null, kir:{turi:"KPI", rahbar:null}, ak:{oy:null, rahbar:null}, tarix:null,
+           chat:{list:[], son:0, timer:null, qoralama:"", yuklandi:false, xato:""}};
 
 if (tg) { tg.ready(); tg.expand(); }
 
@@ -207,11 +238,14 @@ async function yukla(yangila) {
     if (!S.ak.rahbar && S.data.rahbarlar[0]) S.ak.rahbar = S.data.rahbarlar[0].ism;
     if (!S.kir.rahbar && S.data.rahbarlar[0]) S.kir.rahbar = S.data.rahbarlar[0].ism;
     const m = S.data.men;
-    const rl = m.rollar.includes("rahbar") ? "Rahbar" : m.rollar.includes("asosiy") ? "Direktor o'rinbosari" : `Filial rahbari • ${m.filial}`;
+    const rl = m.rollar.includes("rahbar") ? "Direktor" : m.rollar.includes("asosiy") ? "Direktor o'rinbosari"
+             : m.rollar.includes("admin") ? "Adminlar rahbari" : `Filial rahbari • ${m.filial}`;
     $("#who").textContent = `${m.ism || ""} · ${rl}`;
     navQur();
     if (yangila) toast(`Yangilandi • ${S.data.vaqt}`);
     chiz();
+    if (yangila && S.tab === "chat") chatYukla(false);
+    bshTekshir();
   } catch (e) {
     $("#view").innerHTML = `<div class="center"><div style="font-size:40px">⚠️</div><p>${esc(e.message)}</p><button class="btn ghost" onclick="yukla(true)">Qayta urinish</button></div>`;
     $("#who").textContent = "Ulanmadi";
@@ -220,11 +254,12 @@ async function yukla(yangila) {
 
 // ---------- navigatsiya ----------
 function tablar() {
-  const t = [];
-  if (rol("asosiy")) t.push(["asosiy", "📋", "Asosiy KPI"]);
-  if (rol("rahbar") || rol("asosiy")) t.push(["reyting", "🏆", "Reyting"]);
-  if (rol("rahbar")) t.push(["kiritish", "➕", "Kiritish"], ["tarix", "🕘", "Tarix"]);
+  const t = [], m = S.data.men;
+  if (rol("rahbar")) t.push(["reyting", "🏆", "Reyting"], ["kiritish", "➕", "Kiritish"], ["asosiy", "📋", "Asosiy"], ["tarix", "🕘", "Tarix"]);
+  else if (rol("asosiy")) t.push(["asosiy", "📋", "Asosiy KPI"], ["reyting", "🏆", "Reyting"]);
+  else if (m.ak) t.push(["asosiy", "🧑‍💼", m.cheklangan ? "Adminlar bahosi" : "Asosiy KPI"]);
   if (!t.length && rol("filial")) t.push(["men", "📊", "Holatim"]);
+  if (rol("chat")) t.push(["chat", "💬", "Chat"]);
   return t;
 }
 function navQur() {
@@ -248,6 +283,8 @@ if (tg && tg.BackButton) tg.BackButton.onClick(() => { S.detail = null; chiz(); 
 function chiz() {
   if (!S.data) return;
   const v = $("#view");
+  if (S.tab !== "chat" || S.detail) chatToxtat();
+  $("#homeCard").classList.toggle("yashir", S.tab === "chat" && !S.detail); // chatda joy yetishi uchun
   if (S.detail) { backBtn(true); v.innerHTML = detail(S.detail, true); return; }
   backBtn(false);
   if (S.tab === "reyting") v.innerHTML = reyting();
@@ -255,6 +292,7 @@ function chiz() {
   else if (S.tab === "kiritish") v.innerHTML = kiritish();
   else if (S.tab === "asosiy") v.innerHTML = asosiy();
   else if (S.tab === "tarix") { v.innerHTML = tarixHtml(); if (!S.tarix) tarixYukla(); }
+  else if (S.tab === "chat") chatOyna();
 }
 
 function oyTanlash() {
@@ -395,16 +433,17 @@ function asosiy() {
   let h = `<div class="seg" id="akOy">${oylar.map(([k, n]) => `<button data-k="${k}" class="${a.oy === k ? "on" : ""}">${oyNomi(k)}<div class="small" style="font-weight:500">${n}</div></button>`).join("")}</div>
   <div class="chips" id="akRah" style="margin-top:12px">${S.data.rahbarlar.map(x => `<button class="chip ${a.rahbar === x.ism ? "on" : ""}" data-r="${esc(x.ism)}">${esc(x.ism)}</button>`).join("")}</div>`;
   if (!r) return h;
-  const j = J(r, a.oy), [av, am] = asosiyJami(r, j);
-  h += `<div class="card" style="margin-top:12px"><div class="hero"><div><div class="muted small">Asosiy KPI • ${esc(r.ism)}</div><div class="big">${fs(av)} <span class="muted" style="font-size:18px;font-weight:600">/ ${fs(am)}</span></div></div>
+  const j = J(r, a.oy), [av, am] = asosiyJami(r, j), chek = S.data.men.cheklangan;
+  if (!chek) h += `<div class="card" style="margin-top:12px"><div class="hero"><div><div class="muted small">Asosiy KPI • ${esc(r.ism)}</div><div class="big">${fs(av)} <span class="muted" style="font-size:18px;font-weight:600">/ ${fs(am)}</span></div></div>
         <div style="text-align:right"><div class="muted small">Jami ball</div><div style="font-weight:800;font-size:19px">${fs(r.jami[j])}</div></div></div>
         <div class="bar" style="margin-top:10px"><i style="width:${pct(av, am)}%"></i></div></div>`;
-  h += `<div class="sec-title">Mezonlar — o'zgartirish uchun bosing</div><div class="card">`;
+  h += `<div class="sec-title">${chek ? `${esc(r.ism)} — ball qo'yish uchun bosing` : "Mezonlar — o'zgartirish uchun bosing"}</div><div class="card">`;
   r.mezonlar.filter(z => z.asosiy).forEach(z => {
-    const v = num(z.qiymatlar[j]);
-    h += `<button class="mez edit" data-mez="${z.qator}"><div class="row"><span class="grow">${esc(z.qisqa)}</span><span class="v ${v < 0 ? "neg" : ""}">${fs(v)} <span class="muted" style="font-weight:500">/ ${fs(z.max)}</span></span></div>
+    const v = num(z.qiymatlar[j]), tag = z.tahrir ? "button" : "div";
+    h += `<${tag} class="mez ${z.tahrir ? "edit" : "lock"}" ${z.tahrir ? `data-mez="${z.qator}"` : ""}><div class="row"><span class="grow">${esc(z.qisqa)}</span><span class="v ${v < 0 ? "neg" : ""}">${fs(v)} <span class="muted" style="font-weight:500">/ ${fs(z.max)}</span></span></div>
           <div class="bar ${v < 0 ? "red" : ""}"><i style="width:${pct(Math.abs(v), z.max)}%"></i></div>
-          ${z.min < 0 ? `<div class="muted small" style="margin-top:5px">${fs(z.min)} dan ${fs(z.max)} gacha</div>` : ""}</button>`;
+          ${z.min < 0 ? `<div class="muted small" style="margin-top:5px">${fs(z.min)} dan ${fs(z.max)} gacha</div>` : ""}
+          ${z.tahrir ? "" : `<div class="muted small" style="margin-top:5px">🔒 Bu mezonga boshqa mas'ul ball qo'yadi</div>`}</${tag}>`;
   });
   return h + `</div><div class="muted small" style="text-align:center">Yangi ball eskisining o'rniga yoziladi. Filial rahbariga botdan xabar boradi.</div>`;
 }
@@ -420,6 +459,7 @@ $("#sheetBg").onclick = sheetYop;
 
 function mezonSheet(qator) {
   const r = R(S.ak.rahbar), j = J(r, S.ak.oy), z = r.mezonlar.find(x => x.qator === qator);
+  if (!z || !z.tahrir) return toast("Bu mezonga ball qo'yish huquqingiz yo'q", true);
   const v = num(z.qiymatlar[j]);
   const tez = [...new Set((z.min < 0 ? [z.min, -Math.round(z.max / 2), 0, Math.round(z.max / 2), z.max] : [0, Math.round(z.max / 2), z.max]))];
   sheetOch(`<h3>${esc(z.qisqa)}</h3><div class="muted small">${esc(r.ism)} · ${oyNomi(S.ak.oy)} · hozir <b>${fs(v)} / ${fs(z.max)}</b></div>
@@ -446,6 +486,93 @@ function mezonSheet(qator) {
     } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = "Qayta urinish"; }
   };
 }
+
+// ---------- Umumiy chat ----------
+const CHAT_DAVR = 15000; // yangi xabarlarni tekshirish oralig'i (ms) — faqat Chat oynasi ochiq turganda
+const LAV = {"Direktor": "👑", "Direktor o'rinbosari": "📋", "Filial rahbari": "🏢"};
+function sanaQism(s) { const m = String(s || "").match(/^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}:\d{2})/); return m ? {kun: `${m[3]}-${m[2]}-${m[1]}`, soat: m[4], d: +m[1], oy: +m[2]} : null; }
+function kunNomi(q) {
+  const b = new Date(), f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  if (q.kun === f(b)) return "Bugun";
+  b.setDate(b.getDate() - 1);
+  if (q.kun === f(b)) return "Kecha";
+  return `${q.d}-${OY[q.oy - 1].toLowerCase()}`;
+}
+function chatOyna() {
+  $("#view").innerHTML = `<div class="chat-list" id="chatList">${chatRoyxatHtml()}</div>
+    <div class="chat-inp"><textarea class="inp" id="chatMatn" rows="1" maxlength="2000" placeholder="Bugun qilgan ishlaringizni yozing…">${esc(S.chat.qoralama)}</textarea>
+    <button class="send" id="chatYubor" aria-label="Yuborish">➤</button></div>
+    <div class="muted small" style="text-align:center;margin-top:8px">Xabarni direktor, direktor o'rinbosari va filial rahbarlari ko'radi</div>`;
+  pastga(true);
+  if (!S.chat.yuklandi) chatYukla(true);
+  if (!S.chat.timer) S.chat.timer = setInterval(() => { if (S.tab === "chat" && !S.detail && !document.hidden) chatYukla(false); }, CHAT_DAVR);
+}
+function chatToxtat() { if (S.chat.timer) { clearInterval(S.chat.timer); S.chat.timer = null; } }
+function chatRoyxatHtml() {
+  if (!S.chat.yuklandi) return S.chat.xato ? `<div class="empty">⚠️ ${esc(S.chat.xato)}</div>` : `<div class="center"><div class="loader"></div></div>`;
+  if (!S.chat.list.length) return `<div class="empty">Hali xabar yo'q.<br>Birinchi bo'lib yozing ✍️</div>`;
+  let h = "", oldingi = "";
+  for (const x of S.chat.list) {
+    const q = sanaQism(x.sana);
+    if (q && q.kun !== oldingi) { h += `<div class="day"><span>${kunNomi(q)}</span></div>`; oldingi = q.kun; }
+    h += `<div class="msg ${x.men ? "me" : ""}"><div class="who">${LAV[x.lavozim] || "👤"} ${esc(x.kim)} <span>· ${q ? q.soat : esc(x.sana)}</span></div><div>${esc(x.matn)}</div></div>`;
+  }
+  return h;
+}
+function pastga(majbur) {
+  const l = $("#chatList"); if (!l) return;
+  if (majbur || l.scrollHeight - l.scrollTop - l.clientHeight < 120) l.scrollTop = l.scrollHeight;
+}
+async function chatYukla(birinchi) {
+  try {
+    const j = await api("/api/chat", {dan: S.chat.son});
+    if (j.jami < S.chat.son) { S.chat.list = []; S.chat.son = 0; return chatYukla(true); } // server qayta yuklangan
+    const kelgan = j.xabarlar.filter(x => x.id > S.chat.son); // bir vaqtda ikki so'rov ketsa, takrorlanmasin
+    const yangi = kelgan.length > 0;
+    if (yangi) { S.chat.list.push(...kelgan); S.chat.son = S.chat.list[S.chat.list.length - 1].id; }
+    const avval = S.chat.yuklandi;
+    S.chat.yuklandi = true; S.chat.xato = "";
+    if ((yangi || !avval) && $("#chatList")) { $("#chatList").innerHTML = chatRoyxatHtml(); pastga(birinchi || !avval); }
+  } catch (e) {
+    if (birinchi && !S.chat.yuklandi) { S.chat.xato = e.message; if ($("#chatList")) $("#chatList").innerHTML = chatRoyxatHtml(); }
+  }
+}
+async function chatYubor() {
+  const t = $("#chatMatn"), matn = t.value.trim();
+  if (!matn) return;
+  const b = $("#chatYubor"); b.disabled = true;
+  try {
+    const j = await api("/api/chat_yoz", {matn});
+    t.value = ""; S.chat.qoralama = ""; t.style.height = "";
+    await chatYukla(false); pastga(true);
+    toast(`Yuborildi ✅ ${j.yuborildi} kishiga botdan xabar bordi`);
+  } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+}
+document.addEventListener("click", ev => { if (ev.target.closest("#chatYubor")) chatYubor(); });
+document.addEventListener("input", ev => {
+  if (ev.target.id !== "chatMatn") return;
+  S.chat.qoralama = ev.target.value;
+  ev.target.style.height = "auto"; ev.target.style.height = Math.min(140, ev.target.scrollHeight) + "px";
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.tab === "chat" && S.data) chatYukla(false); });
+
+// ---------- Telefon ekraniga qo'shish ----------
+function bshTekshir() {
+  if (!tg || !tg.addToHomeScreen || !tg.checkHomeScreenStatus || !(tg.isVersionAtLeast && tg.isVersionAtLeast("8.0"))) return;
+  try {
+    tg.checkHomeScreenStatus(st => {
+      let yopilgan = false;
+      try { yopilgan = localStorage.getItem("kpi_home_x") === "1"; } catch (e) {}
+      $("#homeBtn").hidden = !(st === "missed" || st === "unknown");
+      $("#homeCard").hidden = !(st === "missed" && !yopilgan);
+    });
+  } catch (e) {}
+}
+function bshQosh() { try { tg.addToHomeScreen(); } catch (e) { toast("Bu qurilmada telefon ekraniga qo'shib bo'lmaydi", true); } }
+$("#homeBtn").onclick = bshQosh;
+$("#homeAdd").onclick = bshQosh;
+$("#homeX").onclick = () => { $("#homeCard").hidden = true; try { localStorage.setItem("kpi_home_x", "1"); } catch (e) {} };
+if (tg && tg.onEvent) tg.onEvent("homeScreenAdded", () => { $("#homeBtn").hidden = true; $("#homeCard").hidden = true; toast("Telefon ekraniga qo'shildi ✅"); });
 
 yukla(false);
 </script>
