@@ -136,6 +136,12 @@ textarea.inp{min-height:84px;resize:vertical}
 .chat-inp .inp{min-height:46px;max-height:140px;resize:none;padding:12px 14px}
 .chat-inp .send{width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:20px;flex:none;display:grid;place-items:center}
 .chat-inp .send:disabled{opacity:.5}
+.chat-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.chat-top .plus{display:flex;align-items:center;gap:6px;padding:8px 14px 8px 10px;border-radius:20px;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:14px;flex:none}
+.chat-top .plus b{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:18px;line-height:1}
+.chat-list.dir{height:calc(100vh - 296px)}
+.msg.kpi{background:color-mix(in srgb,#f5a623 16%,transparent);border:1px solid color-mix(in srgb,#f5a623 45%,transparent)}
+.msg.kpi .who{color:#c47d00}
 </style>
 </head>
 <body>
@@ -489,7 +495,7 @@ function mezonSheet(qator) {
 
 // ---------- Umumiy chat ----------
 const CHAT_DAVR = 15000; // yangi xabarlarni tekshirish oralig'i (ms) — faqat Chat oynasi ochiq turganda
-const LAV = {"Direktor": "👑", "Direktor o'rinbosari": "📋", "Filial rahbari": "🏢"};
+const LAV = {"Direktor": "💎", "Direktor o'rinbosari": "📋", "Filial rahbari": "🏢"};
 function sanaQism(s) { const m = String(s || "").match(/^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}:\d{2})/); return m ? {kun: `${m[3]}-${m[2]}-${m[1]}`, soat: m[4], d: +m[1], oy: +m[2]} : null; }
 function kunNomi(q) {
   const b = new Date(), f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
@@ -499,7 +505,10 @@ function kunNomi(q) {
   return `${q.d}-${OY[q.oy - 1].toLowerCase()}`;
 }
 function chatOyna() {
-  $("#view").innerHTML = `<div class="chat-list" id="chatList">${chatRoyxatHtml()}</div>
+  const dir = rol("rahbar");
+  $("#view").innerHTML = (dir ? `<div class="chat-top"><div class="grow"><b>💬 Umumiy chat</b><div class="muted small">KPI ball qo'ysangiz, chatda hammaga ko'rinadi</div></div>
+      <button class="plus" id="chatKpi" aria-label="KPI ball qo'yish"><b>+</b>KPI ball</button></div>` : "")
+    + `<div class="chat-list ${dir ? "dir" : ""}" id="chatList">${chatRoyxatHtml()}</div>
     <div class="chat-inp"><textarea class="inp" id="chatMatn" rows="1" maxlength="2000" placeholder="Bugun qilgan ishlaringizni yozing…">${esc(S.chat.qoralama)}</textarea>
     <button class="send" id="chatYubor" aria-label="Yuborish">➤</button></div>
     <div class="muted small" style="text-align:center;margin-top:8px">Xabarni direktor, direktor o'rinbosari va filial rahbarlari ko'radi</div>`;
@@ -515,7 +524,8 @@ function chatRoyxatHtml() {
   for (const x of S.chat.list) {
     const q = sanaQism(x.sana);
     if (q && q.kun !== oldingi) { h += `<div class="day"><span>${kunNomi(q)}</span></div>`; oldingi = q.kun; }
-    h += `<div class="msg ${x.men ? "me" : ""}"><div class="who">${LAV[x.lavozim] || "👤"} ${esc(x.kim)} <span>· ${q ? q.soat : esc(x.sana)}</span></div><div>${esc(x.matn)}</div></div>`;
+    const kpi = String(x.matn || "").startsWith("🏅 KPI ball");
+    h += `<div class="msg ${x.men ? "me" : ""} ${kpi ? "kpi" : ""}"><div class="who">${LAV[x.lavozim] || "👤"} ${esc(x.kim)} <span>· ${q ? q.soat : esc(x.sana)}</span></div><div>${esc(x.matn)}</div></div>`;
   }
   return h;
 }
@@ -548,7 +558,46 @@ async function chatYubor() {
     toast(`Yuborildi ✅ ${j.yuborildi} kishiga botdan xabar bordi`);
   } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
 }
-document.addEventListener("click", ev => { if (ev.target.closest("#chatYubor")) chatYubor(); });
+document.addEventListener("click", ev => {
+  if (ev.target.closest("#chatYubor")) chatYubor();
+  if (ev.target.closest("#chatKpi")) { haptic(); chatKpiSheet(); }
+});
+
+// Direktor: chat ichidan KPI ball qo'yish — saqlangach chatga umumiy xabar bo'lib chiqadi
+function chatKpiSheet() {
+  if (!rol("rahbar")) return toast("Bu faqat direktor uchun", true);
+  const f = S.chatKpi || (S.chatKpi = {rahbar: S.data.rahbarlar[0] && S.data.rahbarlar[0].ism, ball: "", izoh: ""});
+  sheetOch(`<h3>🏅 KPI ball qo'yish</h3><div class="muted small">Saqlangach, umumiy chatda hammaga xabar bo'lib chiqadi</div>
+    <div class="field"><label>Filial rahbari</label><div class="chips" id="ckRah">${S.data.rahbarlar.map(r => `<button class="chip ${f.rahbar === r.ism ? "on" : ""}" data-r="${esc(r.ism)}">${esc(r.ism)}</button>`).join("")}</div></div>
+    <div class="field"><label>Ball</label><input class="inp" id="ckBall" inputmode="decimal" placeholder="Masalan: 5 yoki 2.5" style="font-size:22px;font-weight:800" value="${esc(f.ball)}">
+      <div class="quick" id="ckQuick">${[1, 2, 3, 5, 10].map(n => `<button data-q="${n}">${n}</button>`).join("")}</div></div>
+    <div class="field"><label>Izoh</label><textarea class="inp" id="ckIzoh" placeholder="Nima uchun shu ball berilyapti?">${esc(f.izoh)}</textarea></div>
+    <button class="btn" id="ckSaqla">✅ Saqlash va chatga yuborish</button><button class="btn ghost" id="ckYop" style="margin-top:8px">Bekor qilish</button>`);
+  const sh = $("#sheet");
+  sh.querySelectorAll("#ckRah .chip").forEach(b => b.onclick = () => {
+    f.rahbar = b.dataset.r; haptic();
+    sh.querySelectorAll("#ckRah .chip").forEach(x => x.classList.toggle("on", x === b));
+  });
+  sh.querySelectorAll("#ckQuick button").forEach(b => b.onclick = () => { $("#ckBall").value = b.dataset.q; f.ball = b.dataset.q; haptic(); });
+  $("#ckBall").oninput = ev => f.ball = ev.target.value;
+  $("#ckIzoh").oninput = ev => f.izoh = ev.target.value;
+  $("#ckYop").onclick = sheetYop;
+  $("#ckSaqla").onclick = async () => {
+    const ball = num($("#ckBall").value), izoh = $("#ckIzoh").value.trim();
+    if (!f.rahbar) return toast("Filial rahbarini tanlang", true);
+    if (!(ball > 0) || ball > S.data.max_ball) return toast(`Ball 0 dan katta va ${S.data.max_ball} dan oshmasin`, true);
+    if (izoh.length < 2) return toast("Izoh yozing", true);
+    if (!await tasdiq(`${f.rahbar}: +${fs(ball)} KPI ball\n«${izoh}»\n\nSaqlansin va umumiy chatga yuborilsinmi?`)) return;
+    const b = $("#ckSaqla"); b.disabled = true; b.textContent = "Saqlanmoqda…";
+    try {
+      const j = await api("/api/kpi", {turi: "KPI", rahbar: f.rahbar, ball, izoh, chat: true});
+      S.chatKpi = null; sheetYop();
+      toast(`Saqlandi ✅ ${f.rahbar}: +${fs(ball)}. ${j.xabar}`);
+      await chatYukla(false); pastga(true);
+      yukla(false);
+    } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = "Qayta urinish"; }
+  };
+}
 document.addEventListener("input", ev => {
   if (ev.target.id !== "chatMatn") return;
   S.chat.qoralama = ev.target.value;
