@@ -142,6 +142,20 @@ textarea.inp{min-height:84px;resize:vertical}
 .chat-list.dir{height:calc(100vh - 296px)}
 .msg.kpi{background:color-mix(in srgb,#f5a623 16%,transparent);border:1px solid color-mix(in srgb,#f5a623 45%,transparent)}
 .msg.kpi .who{color:#c47d00}
+.chat-inp .mic{width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--accent);flex:none;display:grid;place-items:center}
+.chat-inp .mic svg{width:22px;height:22px}
+.rec{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--card);border-radius:24px;padding:6px 6px 6px 16px;min-height:46px}
+.rec .dot{width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1s infinite;flex:none}
+.rec .t{font-weight:700;font-variant-numeric:tabular-nums}
+.rec .x{padding:8px 12px;border-radius:16px;background:var(--soft);font-weight:600;font-size:14px;color:var(--red)}
+.rec .send{width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:18px;display:grid;place-items:center;flex:none}
+@keyframes blink{50%{opacity:.25}}
+.voice{display:flex;align-items:center;gap:10px;min-width:190px}
+.voice .pl{width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--accent-text);display:grid;place-items:center;flex:none;font-size:14px}
+.voice .pl.load{opacity:.6}
+.voice .ln{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--hint) 30%,transparent);overflow:hidden}
+.voice .ln i{display:block;height:100%;width:0;background:var(--accent)}
+.voice .d{font-size:12px;color:var(--hint);font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
 </style>
 </head>
 <body>
@@ -495,7 +509,7 @@ function mezonSheet(qator) {
 
 // ---------- Umumiy chat ----------
 const CHAT_DAVR = 15000; // yangi xabarlarni tekshirish oralig'i (ms) — faqat Chat oynasi ochiq turganda
-const LAV = {"Direktor": "💎", "Direktor o'rinbosari": "📋", "Filial rahbari": "🏢"};
+const LAV = {"Direktor": "", "Direktor o'rinbosari": "📋", "Filial rahbari": "🏢"};
 function sanaQism(s) { const m = String(s || "").match(/^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}:\d{2})/); return m ? {kun: `${m[3]}-${m[2]}-${m[1]}`, soat: m[4], d: +m[1], oy: +m[2]} : null; }
 function kunNomi(q) {
   const b = new Date(), f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
@@ -504,19 +518,22 @@ function kunNomi(q) {
   if (q.kun === f(b)) return "Kecha";
   return `${q.d}-${OY[q.oy - 1].toLowerCase()}`;
 }
+const belgi = l => { const b = l in LAV ? LAV[l] : "👤"; return b ? b + " " : ""; };
 function chatOyna() {
   const dir = rol("rahbar");
   $("#view").innerHTML = (dir ? `<div class="chat-top"><div class="grow"><b>💬 Umumiy chat</b><div class="muted small">KPI ball qo'ysangiz, chatda hammaga ko'rinadi</div></div>
       <button class="plus" id="chatKpi" aria-label="KPI ball qo'yish"><b>+</b>KPI ball</button></div>` : "")
     + `<div class="chat-list ${dir ? "dir" : ""}" id="chatList">${chatRoyxatHtml()}</div>
-    <div class="chat-inp"><textarea class="inp" id="chatMatn" rows="1" maxlength="2000" placeholder="Bugun qilgan ishlaringizni yozing…">${esc(S.chat.qoralama)}</textarea>
+    <div class="chat-inp" id="chatInp"><button class="mic" id="chatMic" aria-label="Ovozli xabar yozish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea class="inp" id="chatMatn" rows="1" maxlength="2000" placeholder="Xabar yozing…">${esc(S.chat.qoralama)}</textarea>
     <button class="send" id="chatYubor" aria-label="Yuborish">➤</button></div>
+    <div class="rec yashir" id="chatRec"><span class="dot"></span><span class="t" id="recT">0:00</span><span class="grow muted small">Ovoz yozilmoqda…</span><button class="x" id="recX">Bekor</button><button class="send" id="recOk" aria-label="Ovozni yuborish">➤</button></div>
     <div class="muted small" style="text-align:center;margin-top:8px">Xabarni direktor, direktor o'rinbosari va filial rahbarlari ko'radi</div>`;
   pastga(true);
+  if (REC.mr) recKorinish(true); // ovoz yozilayotgan paytda oyna qayta chizilsa
   if (!S.chat.yuklandi) chatYukla(true);
   if (!S.chat.timer) S.chat.timer = setInterval(() => { if (S.tab === "chat" && !S.detail && !document.hidden) chatYukla(false); }, CHAT_DAVR);
 }
-function chatToxtat() { if (S.chat.timer) { clearInterval(S.chat.timer); S.chat.timer = null; } }
+function chatToxtat() { if (S.chat.timer) { clearInterval(S.chat.timer); S.chat.timer = null; } recBekor(); ovozToxta(); }
 function chatRoyxatHtml() {
   if (!S.chat.yuklandi) return S.chat.xato ? `<div class="empty">⚠️ ${esc(S.chat.xato)}</div>` : `<div class="center"><div class="loader"></div></div>`;
   if (!S.chat.list.length) return `<div class="empty">Hali xabar yo'q.<br>Birinchi bo'lib yozing ✍️</div>`;
@@ -525,7 +542,7 @@ function chatRoyxatHtml() {
     const q = sanaQism(x.sana);
     if (q && q.kun !== oldingi) { h += `<div class="day"><span>${kunNomi(q)}</span></div>`; oldingi = q.kun; }
     const kpi = String(x.matn || "").startsWith("🏅 KPI ball");
-    h += `<div class="msg ${x.men ? "me" : ""} ${kpi ? "kpi" : ""}"><div class="who">${LAV[x.lavozim] || "👤"} ${esc(x.kim)} <span>· ${q ? q.soat : esc(x.sana)}</span></div><div>${esc(x.matn)}</div></div>`;
+    h += `<div class="msg ${x.men ? "me" : ""} ${kpi ? "kpi" : ""}"><div class="who">${belgi(x.lavozim)}${esc(x.kim)} <span>· ${q ? q.soat : esc(x.sana)}</span></div>${x.ovoz ? ovozHtml(x) : `<div>${esc(x.matn)}</div>`}</div>`;
   }
   return h;
 }
@@ -561,7 +578,109 @@ async function chatYubor() {
 document.addEventListener("click", ev => {
   if (ev.target.closest("#chatYubor")) chatYubor();
   if (ev.target.closest("#chatKpi")) { haptic(); chatKpiSheet(); }
+  if (ev.target.closest("#chatMic")) recBoshla();
+  if (ev.target.closest("#recX")) { recBekor(); haptic(); }
+  if (ev.target.closest("#recOk")) recYubor();
+  const pl = ev.target.closest("[data-ovoz]"); if (pl) ovozIjro(+pl.dataset.ovoz, pl);
 });
+
+// ---------- Ovozli xabar ----------
+const OVOZ_MAX = 180; // soniya
+const REC = {mr: null, stream: null, bolak: [], t0: 0, timer: null, yubor: false};
+const dav = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+function ovozHtml(x) {
+  return `<div class="voice"><button class="pl" data-ovoz="${x.id}" aria-label="Eshitish">▶</button><div class="ln"><i id="ovLn${x.id}"></i></div><span class="d" id="ovD${x.id}">${dav(x.davom || 0)}</span></div>`;
+}
+function recKorinish(on) {
+  const i = $("#chatInp"), r = $("#chatRec");
+  if (i) i.classList.toggle("yashir", on); if (r) r.classList.toggle("yashir", !on);
+}
+async function recBoshla() {
+  if (REC.mr) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder)
+    return toast("Bu qurilmada ilova ichida ovoz yozib bo'lmaydi. Ovozli xabarni bot chatida yuboring: 💬 Umumiy chat → ✍️ Xabar yozish", true);
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+  catch (e) { return toast("Mikrofonga ruxsat berilmadi. Telegram sozlamalarida mikrofonga ruxsat bering yoki ovozni bot chatida yuboring.", true); }
+  const tur = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+  let mr;
+  try { mr = tur ? new MediaRecorder(stream, {mimeType: tur}) : new MediaRecorder(stream); }
+  catch (e) { stream.getTracks().forEach(t => t.stop()); return toast("Ovoz yozishni boshlab bo'lmadi: " + e.message, true); }
+  Object.assign(REC, {mr, stream, bolak: [], t0: Date.now(), yubor: false});
+  mr.ondataavailable = ev => { if (ev.data && ev.data.size) REC.bolak.push(ev.data); };
+  mr.onstop = () => recTugadi();
+  mr.start(1000);
+  recKorinish(true); haptic();
+  $("#recT").textContent = "0:00";
+  REC.timer = setInterval(() => {
+    const s = (Date.now() - REC.t0) / 1000;
+    if ($("#recT")) $("#recT").textContent = dav(s);
+    if (s >= OVOZ_MAX) { toast("3 daqiqa — eng uzun ovoz. Yuborilmoqda…"); recYubor(); }
+  }, 250);
+}
+function recToxtat() {
+  clearInterval(REC.timer); REC.timer = null;
+  if (REC.mr && REC.mr.state !== "inactive") { try { REC.mr.stop(); } catch (e) {} }
+  if (REC.stream) REC.stream.getTracks().forEach(t => t.stop());
+}
+function recBekor() { if (!REC.mr) return; REC.yubor = false; recToxtat(); }
+function recYubor() { if (!REC.mr) return; REC.yubor = true; recToxtat(); }
+async function recTugadi() {
+  const {mr, bolak, t0, yubor} = REC;
+  Object.assign(REC, {mr: null, stream: null, bolak: []});
+  recKorinish(false);
+  const davom = Math.round((Date.now() - t0) / 1000);
+  if (!yubor) return;
+  if (davom < 1 || !bolak.length) return toast("Ovoz juda qisqa", true);
+  const blob = new Blob(bolak, {type: (mr && mr.mimeType) || bolak[0].type || "audio/webm"});
+  if (blob.size > 4 * 1024 * 1024) return toast("Ovoz juda katta. Qisqaroq yozing.", true);
+  const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(blob); });
+  const b = $("#chatMic"); if (b) b.disabled = true;
+  toast("Ovozli xabar yuborilmoqda…");
+  try {
+    const j = await api("/api/chat_ovoz_yoz", {audio: b64, mime: blob.type, davom});
+    await chatYukla(false); pastga(true);
+    toast(`Yuborildi ✅ ${j.yuborildi} kishiga botdan ovozli xabar bordi`);
+  } catch (e) { toast(e.message, true); } finally { if ($("#chatMic")) $("#chatMic").disabled = false; }
+}
+
+// eshitish
+const OV = {audio: null, id: 0, url: {}};
+function ovozToxta() {
+  if (OV.audio) { OV.audio.pause(); OV.audio = null; }
+  document.querySelectorAll("[data-ovoz]").forEach(b => b.textContent = "▶");
+  OV.id = 0;
+}
+async function ovozOl(id) {
+  if (OV.url[id]) return OV.url[id];
+  if (!API) throw new Error("API manzili berilmagan");
+  const r = await fetch(API + "/api/chat_ovoz", {method: "POST", headers: {"Content-Type": "application/json", "ngrok-skip-browser-warning": "1"},
+                                                body: JSON.stringify({initData: tg ? tg.initData : "", id})});
+  if (!r.ok || !(r.headers.get("content-type") || "").startsWith("audio")) {
+    let x = ""; try { x = (await r.json()).xato; } catch (e) {}
+    throw new Error(x || `Ovozni olib bo'lmadi (${r.status})`);
+  }
+  return OV.url[id] = URL.createObjectURL(await r.blob());
+}
+async function ovozIjro(id, btn) {
+  if (OV.id === id && OV.audio) { const a = OV.audio; if (a.paused) { a.play(); btn.textContent = "❚❚"; } else { a.pause(); btn.textContent = "▶"; } return; }
+  ovozToxta(); OV.id = id; haptic();
+  btn.classList.add("load"); btn.textContent = "…";
+  let url;
+  try { url = await ovozOl(id); } catch (e) { btn.classList.remove("load"); btn.textContent = "▶"; OV.id = 0; return toast(e.message, true); }
+  btn.classList.remove("load");
+  if (OV.id !== id) return;
+  const a = new Audio(url); OV.audio = a;
+  const yangila = () => {
+    const ln = $("#ovLn" + id), d = $("#ovD" + id);
+    if (ln && a.duration && isFinite(a.duration)) ln.style.width = (a.currentTime / a.duration * 100) + "%";
+    if (d) d.textContent = dav(a.currentTime || 0);
+    const b = document.querySelector(`[data-ovoz="${id}"]`); if (b) b.textContent = a.paused ? "▶" : "❚❚";
+  };
+  a.ontimeupdate = yangila; a.onplay = yangila; a.onpause = yangila;
+  a.onended = () => { const ln = $("#ovLn" + id); if (ln) ln.style.width = "0"; const x = S.chat.list.find(y => y.id === id); if ($("#ovD" + id) && x) $("#ovD" + id).textContent = dav(x.davom || 0); OV.audio = null; OV.id = 0; yangila(); };
+  try { await a.play(); } catch (e) { toast("Ovozni ijro etib bo'lmadi: " + e.message, true); OV.audio = null; OV.id = 0; btn.textContent = "▶"; }
+}
 
 // Direktor: chat ichidan KPI ball qo'yish — saqlangach chatga umumiy xabar bo'lib chiqadi
 function chatKpiSheet() {
