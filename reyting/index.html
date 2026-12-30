@@ -209,7 +209,7 @@ const A = {
   closeSheet,
   async close() {
     const left = D.sources.filter(s => D.overview.done[s.key] < D.overview.people).map(s => s.name);
-    if (await ask(`${oy(D.month)} yakunlansinmi? Har bir o‘qituvchiga o‘z natijasi boradi, ballar yopiladi.${left.length ? ` To‘liq baholamagan: ${left.join(", ")}.` : ""}`)
+    if (await ask(`${oy(D.month)} yakunlansinmi? Har bir o‘qituvchiga o‘z natijasi boradi, ballar yopiladi.${D.early ? " Oxirgi darslar natijasi 3-sanagacha kelib turadi, shungacha kutgan yaxshi." : ""}${left.length ? ` To‘liq baholamagan: ${left.join(", ")}.` : ""}`)
       && await send("close", {month: D.month}, "Oy yakunlandi")) { draw(); scrollTo(0, 0); }
   },
   async reopen() { if (await ask("Oy qayta ochilsinmi? Yuborilgan natijalar qaytarilmaydi, qayta yakunlansa yangidan yuboriladi.") && await send("reopen", {month: D.month}, "Oy qayta ochildi")) draw(); },
