@@ -43,6 +43,10 @@ h2{font-size:15px;margin:18px 4px 8px}
 .li+.li{border-top:1px solid var(--sep)}
 .li .v{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;flex:none}
 .li .todo{flex:none;font-weight:700;color:var(--accent);font-size:14px}
+.li.me{background:color-mix(in srgb,var(--accent) 16%,transparent)}.li .n{width:34px;flex:none;font-weight:700;color:var(--hint);font-variant-numeric:tabular-nums}.li.me .n{color:var(--accent)}
+#sheet .li .v{min-width:46px;text-align:right}
+.foot{--pad:calc(18px + env(safe-area-inset-bottom));position:sticky;bottom:calc(-1*var(--pad));margin-bottom:calc(-1*var(--pad));padding-bottom:var(--pad);background:var(--card)}
+button.card{display:block;width:100%}.more{margin-top:12px;color:var(--accent);font-weight:600;font-size:14px}
 .wrapt{overflow-wrap:anywhere}
 .win{border:2px solid var(--g1)}
 .seg{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
@@ -147,12 +151,23 @@ function parts(marks) {
 /* ---------- o'qituvchi: faqat o'zi ---------- */
 function mine() {
   const m = D.mine, old = m.history.filter(h => h.month !== D.month);
-  return `<div class="card total">
+  const all = m.board && m.board.length;  // 15-versiyagacha bo'lgan bot ro'yxatni yubormaydi
+  return `<${all ? `button data-a="board"` : "div"} class="card total">
       <div class="top"><div><div class="muted small">Jami ball</div><span class="big">${f(m.total)}</span> <span class="of">/ ${FULL()}</span></div>
-      <div class="pl">${m.place ? `<b>${m.place}-o‘rin</b><span class="muted small">${m.people} o‘qituvchidan</span>` : `<span class="muted small">Hali baholanmagan</span>`}</div></div>${bar(m.total, FULL())}</div>
+      <div class="pl">${m.place ? `<b>${m.place}-o‘rin</b><span class="muted small">${m.people} o‘qituvchidan</span>` : `<span class="muted small">Hali baholanmagan</span>`}</div></div>${bar(m.total, FULL())}${all ? `<div class="more">Hamma o‘rinlar ›</div></button>` : "</div>"}
     ${m.summary ? `<div class="card"><b>🤖 AI xulosasi</b><div style="margin-top:6px;white-space:pre-line" class="wrapt">${esc(m.summary)}</div></div>` : ""}
     <h2>Kim qancha ball berdi</h2><div class="card" style="padding:5px 16px">${parts(m.marks)}</div>
     ${old.length ? `<h2>Oldingi oylar</h2><div class="list">${old.map(h => `<button class="li" data-a="month" data-v="${h.month}"><span class="grow">${oy(h.month)}<div class="muted small">${h.place}-o‘rin, ${h.people} kishidan</div></span><span class="v">${f(h.total)}</span></button>`).join("")}</div>` : ""}`;
+}
+
+// Ismsiz ro'yxat: serverdan faqat [o'rin, jami ball] keladi
+function boardSheet() {
+  const m = D.mine, my = m.board.findIndex(x => x[0] === m.place), left = m.people - m.board.length;
+  sheet(`<h3>Hamma o‘rinlar</h3><div class="muted small">${oy(D.month)}, ismlar ko‘rsatilmaydi</div>
+    <div style="margin:12px -16px 0">${m.board.map((x, i) => `<div class="li${i === my ? " me" : ""}"><span class="n">${x[0]}</span><span class="grow">${i === my ? "<b>Siz</b>" : ""}${bar(x[1], FULL())}</span><span class="v">${f(x[1])}</span></div>`).join("")}</div>
+    ${left ? `<div class="muted small" style="margin-top:10px">Yana ${left} kishi hali baholanmagan</div>` : ""}
+    <div class="foot"><button class="btn ghost" data-a="closeSheet">Yopish</button></div>`);
+  const me = $("#sheet .me"); $("#sheet").scrollTop = 0; if (me) me.scrollIntoView({block: "center"});
 }
 
 /* ---------- ball beruvchi: o'z profili ---------- */
@@ -208,6 +223,7 @@ const A = {
     if (await send("mark", {teacher: pick.id, source: src, month: D.month, ball: pick.ball, note: $("#note").value}, "Saqlandi")) { closeSheet(); draw(); }
   },
   async clear() { if (await ask("Baho olib tashlansinmi?") && await send("mark", {teacher: pick.id, source: src, month: D.month, ball: null}, "Olib tashlandi")) { closeSheet(); draw(); } },
+  board() { buzz(); boardSheet(); },
   closeSheet,
   async close() {
     const left = D.sources.filter(s => D.overview.done[s.key] < D.overview.people).map(s => s.name);
