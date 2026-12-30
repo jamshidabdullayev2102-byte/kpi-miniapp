@@ -163,7 +163,7 @@ function mine() {
 // Ismsiz ro'yxat: serverdan faqat [o'rin, jami ball] keladi
 function boardSheet() {
   const m = D.mine, my = m.board.findIndex(x => x[0] === m.place), left = m.people - m.board.length;
-  sheet(`<h3>Hamma o‘rinlar</h3><div class="muted small">${oy(D.month)}, ismlar ko‘rsatilmaydi</div>
+  sheet(`<h3>Hamma o‘rinlar</h3><div class="muted small">${oy(D.month)}, ismlar ko‘rsatilmaydi. Ball teng bo‘lsa, dars tugagach natijani tezroq yuborgan yuqorida turadi.</div>
     <div style="margin:12px -16px 0">${m.board.map((x, i) => `<div class="li${i === my ? " me" : ""}"><span class="n">${x[0]}</span><span class="grow">${i === my ? "<b>Siz</b>" : ""}${bar(x[1], FULL())}</span><span class="v">${f(x[1])}</span></div>`).join("")}</div>
     ${left ? `<div class="muted small" style="margin-top:10px">Yana ${left} kishi hali baholanmagan</div>` : ""}
     <div class="foot"><button class="btn ghost" data-a="closeSheet">Yopish</button></div>`);
