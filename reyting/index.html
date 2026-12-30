@@ -41,7 +41,6 @@ h2{font-size:15px;margin:18px 4px 8px}
 .list{background:var(--card);border-radius:18px;overflow:hidden;margin-bottom:12px}
 .li{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;min-height:56px}
 .li+.li{border-top:1px solid var(--sep)}
-.li .r{width:26px;text-align:center;font-weight:700;color:var(--hint);flex:none}
 .li .v{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;flex:none}
 .li .todo{flex:none;font-weight:700;color:var(--accent);font-size:14px}
 .wrapt{overflow-wrap:anywhere}
@@ -124,11 +123,11 @@ function draw() {
   const tabs = [];
   if (D.mine) tabs.push(["mine", "📊", "Ballim"]);
   if (D.score) tabs.push(["score", "⭐", "Baholash"]);
-  if (D.table) tabs.push(["table", "🏆", "Reyting"]);
-  if (!tabs.some(t => t[0] === tab)) tab = tabs.length ? (D.me.manager ? "table" : tabs[0][0]) : "";
+  if (D.overview) tabs.push(["month", "🏆", "Oy yakuni"]);
+  if (!tabs.some(t => t[0] === tab)) tab = tabs.length ? tabs[0][0] : "";
   $("#nav").hidden = tabs.length < 2;
   $("#tabs").innerHTML = tabs.map(([k, e, n]) => `<button data-a="tab" data-v="${k}" class="${k === tab ? "on" : ""}"><span>${e}</span>${n}</button>`).join("");
-  $("#view").innerHTML = tab ? monthBar() + {mine, score, table}[tab]() : `<div class="card empty">Sizga hali profil berilmagan. O‘quv bo‘limiga ayting.</div>`;
+  $("#view").innerHTML = tab ? monthBar() + {mine, score, month}[tab]() : `<div class="card empty">Sizga hali profil berilmagan. O‘quv bo‘limiga ayting.</div>`;
 }
 function monthBar() {
   const i = D.months.indexOf(D.month);
@@ -165,7 +164,7 @@ function score() {
     ${bar(done, list.length)}<div class="muted small" style="margin-top:8px">${done === list.length ? "Hamma baholandi" : `${list.length} o‘qituvchidan ${done} tasi baholandi`}</div></div>`;
   return h + `<div class="list">${list.map(t => { const x = t.marks[src];
     return `<button class="li" data-a="open" data-v="${t.id}" ${D.closed ? "disabled" : ""}><span class="grow"><b class="wrapt">${esc(t.name)}</b></span>
-      ${x ? `<span class="v">${f(x.ball)}</span>` : D.closed ? `<span class="muted">–</span>` : `<span class="todo">Baholash</span>`}</button>`; }).join("")}</div>`;
+      ${x ? `<span class="v">${f(x.ball)}<span class="muted small"> / ${s.max}</span></span>` : D.closed ? `<span class="muted">–</span>` : `<span class="todo">Baholash</span>`}</button>`; }).join("")}</div>`;
 }
 function scoreSheet() {
   const t = D.score.find(x => x.id === pick.id), s = S(src);
@@ -176,24 +175,20 @@ function scoreSheet() {
     ${t.marks[src] ? `<button class="btn ghost neg" data-a="clear">Bahoni olib tashlash</button>` : ""}<button class="btn ghost" data-a="closeSheet">Yopish</button>`);
 }
 
-/* ---------- rahbariyat: hammasi ---------- */
-function table() {
-  const win = D.table.filter(t => t.place === 1 && t.total > 0);
-  let h = win.length ? `<div class="card win"><div class="muted small">${D.closed ? "Oyning eng yaxshi o‘qituvchisi" : "Hozir oldinda"}</div>
-    ${win.map(t => `<div class="row" style="margin-top:4px"><span style="font-size:28px">🏆</span><b class="grow wrapt" style="font-size:19px">${esc(t.name)}</b><b style="font-size:26px">${f(t.total)}</b></div>`).join("")}</div>` : "";
-  if (!D.table.length) return `<div class="card empty">Hali o‘qituvchi ro‘yxatdan o‘tmagan.</div>`;
-  h += `<div class="list">${D.table.map(t => `<button class="li" data-a="person" data-v="${t.id}"><span class="r">${t.place || "–"}</span><span class="grow"><b class="wrapt">${esc(t.name)}</b></span><span class="v ${t.place ? "" : "muted"}">${f(t.total)}</span></button>`).join("")}</div>`;
-  if (D.canClose) {
-    h += `<h2>Kim qancha baholadi</h2><div class="card" style="padding:5px 16px">${D.sources.map(s => { const n = D.table.filter(t => t.marks[s.key]).length;
-      return `<div class="src row"><span style="width:22px;text-align:center">${s.emoji}</span><span class="grow">${esc(s.name)}</span><span class="${n === D.table.length ? "pos" : "muted"}">${!n && s.auto ? "ulanmagan" : `${n} / ${D.table.length}`}</span></div>`; }).join("")}</div>`;
-    if (win.length) h += `<button class="btn" data-a="close">${oy(D.month)}ni yakunlash</button>`;
-  } else if (D.canReopen) h += `<button class="btn ghost" data-a="reopen">Xatoni tuzatish uchun qayta ochish</button>`;
+/* ---------- rahbariyat: oy holati, reyting ismlari ko'rsatilmaydi ---------- */
+function month() {
+  const o = D.overview, n = o.people;
+  if (!n) return `<div class="card empty">Hali o‘qituvchi ro‘yxatdan o‘tmagan.</div>`;
+  let h = o.winners.length ? `<div class="card win"><div class="muted small">Oyning eng yaxshi o‘qituvchisi</div>
+    ${o.winners.map(t => `<div class="row" style="margin-top:4px"><span style="font-size:28px">🏆</span><b class="grow wrapt" style="font-size:19px">${esc(t.name)}</b><b style="font-size:26px">${f(t.total)}</b></div>`).join("")}</div>` : "";
+  h += `<h2>Kim necha ballgacha beradi</h2><div class="card" style="padding:5px 16px">${D.sources.map(s => { const d = o.done[s.key];
+    return `<div class="src row"><span style="width:22px;text-align:center">${s.emoji}</span><span class="grow"><b>${esc(s.name)}</b><div class="small ${d === n ? "pos" : "muted"}">${
+      !d && s.auto ? "Hali ulanmagan" : d === n ? "Hammani baholadi" : d ? `${n} o‘qituvchidan ${d} tasini baholadi` : "Hali baholamadi"}</div></span><span class="v">${s.max} <span class="muted small">ball</span></span></div>`; }).join("")}
+    <div class="src row"><b class="grow">Jami</b><span class="v">${FULL()} <span class="muted small">ball</span></span></div></div>`;
+  if (D.canClose && o.started) h += `<button class="btn" data-a="close">${oy(D.month)}ni yakunlash</button>
+    <div class="muted small" style="text-align:center;margin-top:8px">G‘olib oy yakunlangach ko‘rinadi</div>`;
+  else if (D.canReopen) h += `<button class="btn ghost" data-a="reopen">Xatoni tuzatish uchun qayta ochish</button>`;
   return h;
-}
-function person(id) {
-  const t = D.table.find(x => x.id === id);
-  sheet(`<div class="row"><h3 class="grow">${esc(t.name)}</h3><b style="font-size:26px">${f(t.total)}</b></div><div class="muted small">${t.place ? `${t.place}-o‘rin, ` : ""}${oy(D.month)}</div>
-    <div style="margin-top:8px">${parts(t.marks)}</div><button class="btn ghost" data-a="closeSheet">Yopish</button>`);
 }
 
 function sheet(html) { $("#sheet").innerHTML = html; $("#over").hidden = false; try { tg.BackButton.show(); } catch (e) {} }
@@ -210,10 +205,9 @@ const A = {
     if (await send("mark", {teacher: pick.id, source: src, month: D.month, ball: pick.ball, note: $("#note").value}, "Saqlandi")) { closeSheet(); draw(); }
   },
   async clear() { if (await ask("Baho olib tashlansinmi?") && await send("mark", {teacher: pick.id, source: src, month: D.month, ball: null}, "Olib tashlandi")) { closeSheet(); draw(); } },
-  person(v) { buzz(); person(+v); },
   closeSheet,
   async close() {
-    const left = D.sources.filter(s => D.table.some(t => !t.marks[s.key])).map(s => s.name);
+    const left = D.sources.filter(s => D.overview.done[s.key] < D.overview.people).map(s => s.name);
     const early = D.month === D.current ? " Oy hali tugamagan." : "";
     if (await ask(`${oy(D.month)} yakunlansinmi? Har bir o‘qituvchiga o‘z natijasi boradi, ballar yopiladi.${early}${left.length ? ` To‘liq baholamagan: ${left.join(", ")}.` : ""}`)
       && await send("close", {month: D.month}, "Oy yakunlandi")) { draw(); scrollTo(0, 0); }
