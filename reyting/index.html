@@ -158,12 +158,12 @@ function mine() {
 /* ---------- ball beruvchi: o'z profili ---------- */
 function score() {
   if (!D.me.sources.includes(src)) src = D.me.sources[0];
-  const s = S(src), done = D.score.filter(t => t.marks[src]).length;
-  const list = [...D.score].sort((a, b) => !!a.marks[src] - !!b.marks[src]);
+  const s = S(src), all = D.score.filter(t => !t.can || t.can.includes(src)), done = all.filter(t => t.marks[src]).length;
+  const list = all.sort((a, b) => !!a.marks[src] - !!b.marks[src]);
   let h = D.me.sources.length > 1 ? `<div class="seg">${D.me.sources.map(k => `<button data-a="src" data-v="${k}" class="${k === src ? "on" : ""}">${esc(S(k).name)}</button>`).join("")}</div>` : "";
   if (!list.length) return h + `<div class="card empty">Hali o‘qituvchi ro‘yxatdan o‘tmagan.</div>`;
   h += `<div class="card total"><div class="row"><b class="grow">${s.emoji} ${esc(s.name)}</b><span class="muted small">0 dan ${s.max} gacha</span></div>
-    ${bar(done, list.length)}<div class="muted small" style="margin-top:8px">${done === list.length ? "Hamma baholandi" : `${list.length} o‘qituvchidan ${done} tasi baholandi`}</div></div>`;
+    ${src === "direktor" && list.every(t => t.can) && !D.me.director ? `<div class="muted small">Direktorning o‘zini Direktor o‘rniga siz baholaysiz</div>` : ""}${bar(done, list.length)}<div class="muted small" style="margin-top:8px">${done === list.length ? "Hamma baholandi" : `${list.length} o‘qituvchidan ${done} tasi baholandi`}</div></div>`;
   return h + `<div class="list">${list.map(t => { const x = t.marks[src];
     return `<button class="li" data-a="open" data-v="${t.id}" ${D.closed ? "disabled" : ""}><span class="grow"><b class="wrapt">${esc(t.name)}</b></span>
       ${x ? `<span class="v">${f(x.ball)}<span class="muted small"> / ${s.max}</span></span>` : D.closed ? `<span class="muted">–</span>` : `<span class="todo">Baholash</span>`}</button>`; }).join("")}</div>`;
