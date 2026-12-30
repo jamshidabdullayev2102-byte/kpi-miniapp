@@ -145,7 +145,7 @@ function parts(marks) {
 /* ---------- o'qituvchi: faqat o'zi ---------- */
 function mine() {
   const m = D.mine, old = m.history.filter(h => h.month !== D.month);
-  return `<div class="card total ${D.closed && m.place === 1 ? "win" : ""}">${D.closed && m.place === 1 ? `<b>🏆 Oyning eng yaxshi o‘qituvchisi</b><div style="height:10px"></div>` : ""}
+  return `<div class="card total">
       <div class="top"><div><div class="muted small">Jami ball</div><span class="big">${f(m.total)}</span> <span class="of">/ ${FULL()}</span></div>
       <div class="pl">${m.place ? `<b>${m.place}-o‘rin</b><span class="muted small">${m.people} o‘qituvchidan</span>` : `<span class="muted small">Hali baholanmagan</span>`}</div></div>${bar(m.total, FULL())}</div>
     ${m.summary ? `<div class="card"><b>🤖 AI xulosasi</b><div style="margin-top:6px;white-space:pre-line" class="wrapt">${esc(m.summary)}</div></div>` : ""}
@@ -180,13 +180,14 @@ function month() {
   const o = D.overview, n = o.people;
   if (!n) return `<div class="card empty">Hali o‘qituvchi ro‘yxatdan o‘tmagan.</div>`;
   let h = o.winners.length ? `<div class="card win"><div class="muted small">Oyning eng yaxshi o‘qituvchisi</div>
-    ${o.winners.map(t => `<div class="row" style="margin-top:4px"><span style="font-size:28px">🏆</span><b class="grow wrapt" style="font-size:19px">${esc(t.name)}</b><b style="font-size:26px">${f(t.total)}</b></div>`).join("")}</div>` : "";
+    ${o.winners.map(t => `<div class="row" style="margin-top:4px"><span style="font-size:28px">🏆</span><b class="grow wrapt" style="font-size:19px">${esc(t.name)}</b><b style="font-size:26px">${f(t.total)}</b></div>`).join("")}</div>` : D.closed ? `<div class="card muted small">Oy yakunlangan. G‘olibni oy tugagach faqat Direktor ko‘radi.</div>` : "";
   h += `<h2>Kim necha ballgacha beradi</h2><div class="card" style="padding:5px 16px">${D.sources.map(s => { const d = o.done[s.key];
     return `<div class="src row"><span style="width:22px;text-align:center">${s.emoji}</span><span class="grow"><b>${esc(s.name)}</b><div class="small ${d === n ? "pos" : "muted"}">${
       !d && s.auto ? "Hali ulanmagan" : d === n ? "Hammani baholadi" : d ? `${n} o‘qituvchidan ${d} tasini baholadi` : "Hali baholamadi"}</div></span><span class="v">${s.max} <span class="muted small">ball</span></span></div>`; }).join("")}
     <div class="src row"><b class="grow">Jami</b><span class="v">${FULL()} <span class="muted small">ball</span></span></div></div>`;
   if (D.canClose && o.started) h += `<button class="btn" data-a="close">${oy(D.month)}ni yakunlash</button>
-    <div class="muted small" style="text-align:center;margin-top:8px">G‘olib oy yakunlangach ko‘rinadi</div>`;
+    <div class="muted small" style="text-align:center;margin-top:8px">G‘olib oy yakunlangach ${D.me.director ? "shu yerda" : "faqat Direktorga"} ko‘rinadi</div>`;
+  else if (!D.closed && D.month === D.current) h += `<div class="muted small" style="text-align:center">Oy tugagach, 1-sanadan shu yerda yakunlanadi. Ungacha g‘olib hech kimga ko‘rinmaydi.</div>`;
   else if (D.canReopen) h += `<button class="btn ghost" data-a="reopen">Xatoni tuzatish uchun qayta ochish</button>`;
   return h;
 }
@@ -208,8 +209,7 @@ const A = {
   closeSheet,
   async close() {
     const left = D.sources.filter(s => D.overview.done[s.key] < D.overview.people).map(s => s.name);
-    const early = D.month === D.current ? " Oy hali tugamagan." : "";
-    if (await ask(`${oy(D.month)} yakunlansinmi? Har bir o‘qituvchiga o‘z natijasi boradi, ballar yopiladi.${early}${left.length ? ` To‘liq baholamagan: ${left.join(", ")}.` : ""}`)
+    if (await ask(`${oy(D.month)} yakunlansinmi? Har bir o‘qituvchiga o‘z natijasi boradi, ballar yopiladi.${left.length ? ` To‘liq baholamagan: ${left.join(", ")}.` : ""}`)
       && await send("close", {month: D.month}, "Oy yakunlandi")) { draw(); scrollTo(0, 0); }
   },
   async reopen() { if (await ask("Oy qayta ochilsinmi? Yuborilgan natijalar qaytarilmaydi, qayta yakunlansa yangidan yuboriladi.") && await send("reopen", {month: D.month}, "Oy qayta ochildi")) draw(); },
