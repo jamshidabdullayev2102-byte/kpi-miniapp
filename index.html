@@ -278,7 +278,10 @@ function tablar() {
   if (rol("rahbar")) t.push(["reyting", "🏆", "Reyting"], ["kiritish", "➕", "Kiritish"], ["asosiy", "📋", "Asosiy"], ["tarix", "🕘", "Tarix"]);
   else if (rol("asosiy")) t.push(["asosiy", "📋", "Asosiy KPI"], ["reyting", "🏆", "Reyting"]);
   else if (m.ak) t.push(["asosiy", "🧑‍💼", m.cheklangan ? "Adminlar bahosi" : "Asosiy KPI"]);
-  if (!t.length && rol("filial")) t.push(["men", "📊", "Holatim"]);
+  if (!t.length && rol("filial")) {
+    t.push(["men", "📊", "Holatim"]);
+    if (S.data.rahbarlar.length > 1) t.push(["reyting", "🏆", "Reyting"]); // reyting hamma rahbarlarga ochiq
+  }
   if (rol("chat")) t.push(["chat", "💬", "Chat"]);
   return t;
 }
